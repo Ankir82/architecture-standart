@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Container>
+
+
+Person(client, "Клиент-банка", "Физическое лицо")
+Person(frontoffice, "Сотрудник фронт-офиса", "Общается с клиентом, офомляет депозит")
+Person(backoffice, "Сотрудник бэк-офиса", "Обрабатывает заявки в АБС")
+Person(operator, "Оператор кол-центра", "Обслуживает клиентов через телефон")
+
+System_Boundary(systems, "Банковские системы") {
+    Container(website, "Сайт", "PHP+React", "Сайт рассказывающий об услугах банка")
+    Container(online_bank, "Интернет-банк", ".NET+SQL", "Система онлайн-банкинга")
+    Container(abs_system, "АБС-система", "Oracle", "Автоматизированная банковская система")
+    Container(crm, "CRM кол-центра", "Java+PostgreSQL", "Система управления клиентскими обращениями")
+    Container(sms_gateway, "СМС-шлюз", "", "Отправка SMS-уведомлений")
+}
+
+Rel(client, website, "Оформление заявки на обратный звонок")
+Rel(client, online_bank, "Подача заявки на депозит")
+Rel(website, crm, "Передача заявки на обратный звонок")
+Rel(online_bank, abs_system, "Заявка на депозит")
+Rel(backoffice, abs_system,  "Обработка заявок на депозит")
+Rel(frontoffice, abs_system,  "Заведение заявки на депозит, если клиент пришел без заявки")
+Rel(frontoffice, abs_system,  "Оформление депозита")
+Rel(operator, crm, "Обработка заявок на обратный звонок")
+Rel(operator, crm, "Заведение заявки на депозит после звонка клиенту")
+Rel(abs_system, sms_gateway, "Уведомления")
+Rel(crm, abs_system, "Заявка на депозит")
+Rel(sms_gateway, client, "Уведомление о соглсовании заявки на депозит")
+@enduml
