@@ -1,51 +1,70 @@
 @startuml
 !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
 
-'System_Boundary(users, "") {
+Person(client, "Клиент банка", "Физическое лицо")
+Person(front_office, "Сотрудник фронт-офиса", "Общается с клиентом, оформляет депозит")
+Person(back_office, "Сотрудник бэк-офиса", "Обрабатывает заявки в АБС")
+Person(operator, "Оператор кол-центра", "Обслуживает клиентов по телефону")
 
-Person(client, "Клиент", "Физическое лицо, подающее заявку на депозит")
-Person(backoffice, "Сотрудник бэк-офиса", "Обрабатывает заявки в АБС")
-Person(operator, "Оператор кол-центра", "Обслуживает клиентов через CRM")
-'}
+System_Boundary(abs, "Автоматизированная банковская система") {
+    Container(abs_monolith, "АБС (десктопный клиент)", "Delphi")
+    ContainerDb(abs_db, "AБС база данных", "Oracle")
+    ContainerQueue(abs_kafka, "Очередь заявок на депозит", "Kafka")
 
-System_Boundary(abc, "ABC - Банковская система") {
-    Container(abc_monolith, "ABC", "Delphi")
-    ContainerDb(abcDb, "ABC база данных", "Oracle")
-
-    Rel(abc_monolith, abcDb, "Исполнение запросов", "SQL")
+    Rel(abs_monolith, abs_db, "Исполнение запросов", "SQL")
 }
 
 System_Boundary(crm, "CRM кол-центра") {
+    Container(crm_frontend, "Фронтенд CRM кол-центра", "React")
     Container(crm_service, "Сервис CRM кол-центра", "Java")
+    ContainerDb(crm_db, "База данных CRM кол-центра", "PostgreeSQL")
+
+    Rel(crm_frontend, crm_service, "")
+    Rel(crm_service,crm_db, "")
 }
 
 System_Boundary(online_bank, "Интернет-банк") {
-    Container(online_bank_service, "Сервис интернет-банк", ".NET", "Монолит")
+    Container(online_bank_service, "Сервис интернет-банк", "ASP.NET MVC 4.5", "Монолит")
     ContainerDb(online_bank_db, "База данных\n интернет-банка", "MSSQL")
 
-    Container(deposit_service, "Микросервис депозитов", ".NET")
-    ContainerDb(deposit_cache, "Кеш микросервиса депозитов", "MSSQL")
-
-    ContainerQueue(kafka, "Брокер сообщений", "Kafka")
+    Container(deposit_service, "Микросервис заявок на депозит", ".NET Core")
+    ContainerDb(deposit_db, "База микросервиса заявок на депозит", "MSSQL")
 
     Rel(online_bank_service, online_bank_db, "")
-    Rel(deposit_service, deposit_cache, "")
+    Rel(deposit_service, deposit_db, "")
 
-    Rel(online_bank_service, deposit_service, "Делает запросы", "HTTP/JSON")
+    Rel(online_bank_service, deposit_service, "Создание заявки на депозит", "HTTP/JSON")
+}
+
+System_Boundary(site, "Сайт банка") {
+    Container(site_frontend, "Фронтенд сайта", "React")
+    Container(site_back_service, "Бекенд сайта", "PHP")
+
+    Rel(site_frontend, site_back_service, "")
 }
 
 System_Ext(sms_gateway, "SMS-шлюз")
 
-Rel(client, online_bank_service, "Использует")
-Rel(backoffice, abc_monolith, "Использует")
-Rel(operator, crm_service, "Использует")
+' Связи клиента-банка
+Rel(client, online_bank_service, "Подача заявки на депозит")
+Rel(client, site_frontend, "Подача заявки на обратный звонок")
+Rel(sms_gateway, client, "Уведомление о согласовании заявки на депозит")
+' Связи сотрудника фронт-офиса
+Rel(front_office, abs_monolith, "Оформление депозита")
+Rel(front_office, abs_monolith, "Заведение заявки на депозит")
+' Связи сотрудника бэк-офиса
+Rel(back_office, abs_monolith, "Обработка заявок на депозит")
+' Связи оператора кол-центра
+Rel(operator, crm_frontend, "Обратка заявок на обратный звонок")
+Rel(operator, crm_frontend, "Заведение заявки на депозит после звонка клиенту")
 
-Rel(abc_monolith, sms_gateway, "Отправка СМС")
-Rel(deposit_service, kafka, "Отправка заявок на депозит", "Kafka protocol")
-Rel(online_bank_service, kafka, "Отправка информации о платежах", "Kafka protocol")
-Rel(kafka, abc_monolith, "Отправка заявок", "Kafka protocol")
-Rel(crm_service, sms_gateway, "Отправка СМС")
-Rel(crm_service, deposit_service, "Отправка заявок", "HTTP/JSON")
+Rel(deposit_service, abs_kafka, "Отправка заявок на депозит", "Kafka protocol")
+
+Rel(site_back_service, crm_service, "Передача заявок на обратный звонок", "HTTP/JSON")
+
+Rel(abs_db, abs_kafka, "Получение заявок на депозит", "Kafka protocol через Оracle Advanced Queuing (AQ)")
+Rel(abs_monolith, sms_gateway, "Уведомления", "HTTP/JSON")
+Rel(crm_service, deposit_service, "Создание заявки на депозит", "HTTP/JSON")
 
 
 @enduml
