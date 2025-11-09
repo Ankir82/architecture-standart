@@ -1,0 +1,30 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+
+Person(client, "Клиент-банка", "Физическое лицо")
+Person(frontoffice, "Сотрудник фронт-офиса", "Общается с клиентом, офомляет депозит")
+Person(backoffice, "Сотрудник бэк-офиса", "Обрабатывает заявки в АБС")
+Person(operator, "Оператор кол-центра", "Обслуживает клиентов по телефону")
+
+System_Boundary(systems, "Банковские системы") {
+    System(website, "Сайт банка", "Сайт рассказывающий об услугах банка", "", "", "", "PHP+React")
+    System(online_bank, "Интернет-банк", "Система онлайн-банкинга", "", "", "", ".NET+SQL")
+    System(abs_system, "АБС-система", "Автоматизированная банковская система", "", "", "", "Delphi+Oracle")
+    System(crm, "CRM кол-центра", "Система управления клиентскими обращениями", "", "", "", "Java+PostgreSQL")
+    System(sms_gateway, "СМС-шлюз", "Отправка SMS-уведомлений")
+}
+
+Rel(client, website, "Оформление заявки на обратный звонок")
+Rel(client, online_bank, "Подача заявки на депозит")
+Rel(website, crm, "Передача заявки на обратный звонок")
+Rel(online_bank, abs_system, "Заявка на депозит")
+Rel(backoffice, abs_system,  "Обработка заявок на депозит")
+Rel(frontoffice, abs_system,  "Заведение заявки на депозит, если клиент пришел без заявки")
+Rel(frontoffice, abs_system,  "Оформление депозита")
+Rel(operator, crm, "Обработка заявок на обратный звонок")
+Rel(operator, crm, "Заведение заявки на депозит после звонка клиенту")
+Rel(abs_system, sms_gateway, "Уведомления")
+Rel(crm, abs_system, "Заявка на депозит")
+Rel(sms_gateway, client, "Уведомление о соглсовании заявки на депозит")
+@enduml

@@ -1,0 +1,51 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+
+Person(back_office, "Сотрудник бэк-офиса", "Обрабатывает заявки в АБС")
+Person(operator, "Оператор кол-центра", "Обслуживает клиентов по телефону")
+Person(ext_operator, "Оператор партнерского кол-центра", "Обслуживает клиентов по телефону")
+
+System_Boundary(abs, "Автоматизированная банковская система") {
+    Container(abs_monolith, "АБС (десктопный клиент)", "Delphi")
+    ContainerDb(abs_db, "AБС база данных", "Oracle")
+    ContainerQueue(abs_kafka, "Очередь со списком ставок", "Kafka")
+
+    Rel(abs_monolith, abs_db, "")
+}
+
+System_Boundary(crm, "CRM кол-центра") {
+    Container(crm_frontend, "Фронтенд CRM кол-центра", "React")
+    Container(crm_service, "Сервис CRM кол-центра", "Java")
+    ContainerDb(crm_db, "База данных CRM кол-центра", "PostgreeSQL")
+
+    Rel(crm_frontend, crm_service, "")
+    Rel(crm_service,crm_db, "")
+}
+
+System_Boundary(online_bank, "Интеграционный сервис по ставкам на деопозит") {
+    Container(deposit_rate_service, "Микросервис актуальных ставок на депозит", ".NET Core")
+    ContainerDb(deposit_rate_db, "База микросервиса актуальных ставок", "MSSQL")
+
+    Rel(deposit_rate_service, deposit_rate_db, "")
+}
+
+System_Ext(ext_crm, "CRM система внешнего кол-центра")
+System_Ext(sftp, "SFTP сервер")
+
+' Связи оператора кол-центра
+Rel(operator, crm_frontend, "Просмотр актуального списка ставок банка")
+Rel(ext_operator, ext_crm, "Просмотр актуального списка ставок банка")
+
+' Связи сотрудника бэк-офиса
+Rel(back_office, abs_monolith, "Расcчет актуальных ставок на депозит")
+Rel(abs_db, abs_kafka, "Отправка актуальных ставок на депозит", "Kafka protocol через Оracle Advanced Queuing (AQ)")
+
+' интеграции
+Rel(deposit_rate_service, abs_kafka, "Обработка новых актуальных ставок на депозит", "Kafka protocol")
+Rel(crm_service, deposit_rate_service, "Получение актуальых ставок на депозит", "HTTP/JSON")
+
+Rel(deposit_rate_service, sftp, "Формирование файла с актуальными ставками на депозит", "SFTP")
+Rel(ext_crm, sftp, "Загрузка файла с актуальными ставками на депозит", "SFTP")
+
+@enduml
