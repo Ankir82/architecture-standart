@@ -1,0 +1,25 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+
+Person(back_office, "Сотрудник бэк-офиса", "Обрабатывает заявки в АБС")
+Person(operator, "Оператор кол-центра", "Обслуживает клиентов по телефону")
+Person(ext_operator, "Оператор партнерского кол-центра", "Обслуживает клиентов по телефону")
+
+System_Boundary(systems, "Банковские системы") {
+    System(abs_system, "АБС-система", "Автоматизированная банковская система", "", "", "", "Delphi+Oracle")
+    System(crm, "CRM кол-центра", "Система управления клиентскими обращениями", "", "", "", "Java+PostgreSQL")
+    System(deposit_rate_service, "Интеграционный сервис по ставкам на деопозит", "Обработка информации об актуальных ставка на депозит", "", "", "", ".NET Core+MSSQL")
+}
+
+System_Ext(ext_crm, "CRM всешнего кол-центра", "Система управления клиентскими обращениями внешнего кол-центра")
+
+Rel(back_office, abs_system, "Расcчет актуальных ставок на депозит")
+Rel(operator, crm, "Просмотр актуального списка ставок банка")
+Rel(ext_operator, ext_crm, "Просмотр актуального списка ставок банка")
+
+Rel(crm, deposit_rate_service, "Получение актуального списка ставок на депозит")
+Rel(deposit_rate_service, abs_system, "Получение актуального списка ставок на депозит", "Kafka protocol")
+Rel(deposit_rate_service, ext_crm, "Выгрузка файла с актуальными ставками на депозит", "SFTP")
+
+@enduml

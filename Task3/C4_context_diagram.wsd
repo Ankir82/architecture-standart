@@ -1,5 +1,5 @@
 @startuml
-!include <C4/C4_Container>
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
 
 
 Person(client, "Клиент-банка", "Физическое лицо")
@@ -8,11 +8,11 @@ Person(backoffice, "Сотрудник бэк-офиса", "Обрабатыва
 Person(operator, "Оператор кол-центра", "Обслуживает клиентов по телефону")
 
 System_Boundary(systems, "Банковские системы") {
-    Container(website, "Сайт банка", "PHP+React", "Сайт рассказывающий об услугах банка")
-    Container(online_bank, "Интернет-банк", ".NET+SQL", "Система онлайн-банкинга")
-    Container(abs_system, "АБС-система", "Oracle", "Автоматизированная банковская система")
-    Container(crm, "CRM кол-центра", "Java+PostgreSQL", "Система управления клиентскими обращениями")
-    Container(sms_gateway, "СМС-шлюз", "", "Отправка SMS-уведомлений")
+    System(website, "Сайт банка", "Сайт рассказывающий об услугах банка", "", "", "", "PHP+React")
+    System(online_bank, "Интернет-банк", "Система онлайн-банкинга", "", "", "", ".NET+SQL")
+    System(abs_system, "АБС-система", "Автоматизированная банковская система", "", "", "", "Delphi+Oracle")
+    System(crm, "CRM кол-центра", "Система управления клиентскими обращениями", "", "", "", "Java+PostgreSQL")
+    System(sms_gateway, "СМС-шлюз", "Отправка SMS-уведомлений")
 }
 
 Rel(client, website, "Оформление заявки на обратный звонок")
